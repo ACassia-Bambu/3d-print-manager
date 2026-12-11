@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111113">
+<title>3D Print Manager</title>
+<style>
+*{box-sizing:border-box}
+body{background:#111113;color:white;font-family:-apple-system,Arial,sans-serif;margin:0;padding:20px}
+main{max-width:750px;margin:auto}
+h1,h2{color:#d5b67c}
+h1{font-size:25px}
+h2{font-size:18px}
+small,p{color:#aaa}
+.card{background:#202024;border:1px solid #333;border-radius:18px;padding:18px;margin:15px 0}
+label{display:block;color:#bbb;font-size:13px;margin:12px 0 6px}
+input{width:100%;background:#303035;color:white;border:1px solid #444;border-radius:10px;padding:13px;font-size:16px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+button{border:0;border-radius:12px;background:#d5b67c;color:#111;padding:14px;font-size:15px;font-weight:bold;width:100%;margin-top:12px}
+.secondary{background:#303035;color:#d5b67c}
+nav{display:flex;gap:6px;position:sticky;top:0;background:#111113;padding:8px 0;z-index:5}
+nav button{font-size:12px;padding:12px 5px}
+.result{font-size:30px;font-weight:bold;color:#d5b67c;margin:8px 0}
+.line{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #333;font-size:14px}
+.hidden{display:none}
+.filament{border-bottom:1px solid #444;padding-bottom:15px}
+footer{text-align:center;color:#888;padding:20px;font-size:12px}
+@media print{nav,button,footer{display:none}body,.card,input{background:white;color:black}h1,h2,.result{color:black}}
+</style>
+</head>
+<body>
+<main>
+<h1>3D PRINT MANAGER</h1>
+<p>Personal Edition - V1.0</p>
+<nav>
+<button onclick="show('calc')">Calcolo</button>
+<button onclick="show('settings')">Impostazioni</button>
+<button onclick="show('archive')">Archivio</button>
+</nav>
+<section id="calc">
+<div class="card">
+<h2>01 - Progetto</h2>
+<label>Nome progetto</label><input id="project" placeholder="Nome lavorazione">
+<label>Quantita da produrre</label><input id="qty" type="number" min="1" value="1">
+</div>
+<div class="card">
+<h2>02 - Filamenti</h2>
+<small>Peso totale per piatto, inclusi supporti e spurghi.</small>
+<div id="materials"></div>
+<button class="secondary" onclick="addMaterial()">+ Aggiungi colore</button>
+</div>
+<div class="card">
+<h2>03 - Produzione</h2>
+<div class="grid">
+<div><label>Ore per piatto</label><input id="hours" type="number" value="0"></div>
+<div><label>Minuti per piatto</label><input id="minutes" type="number" value="0"></div>
+<div><label>Pezzi per piatto</label><input id="batch" type="number" value="1"></div>
+<div><label>Rischio ristampe %</label><input id="risk" type="number" value="5"></div>
+</div>
+</div>
+<div class="card">
+<h2>04 - Lavorazione</h2>
+<div class="grid">
+<div><label>Progettazione totale (min)</label><input id="design" type="number" value="0"></div>
+<div><label>Lavoro per pezzo (min)</label><input id="work" type="number" value="0"></div>
+<div><label>Confezione per pezzo EUR</label><input id="pack" type="number" value="0" step="0.01"></div>
+<div><label>Extra per pezzo EUR</label><input id="extra" type="number" value="0" step="0.01"></div>
+</div>
+</div>
+<div class="card">
+<h2>05 - Costi di produzione</h2>
+<div id="details"></div>
+<label>Costo per pezzo</label><div class="result" id="unit"></div>
+<label>Costo totale ordinativo</label><div class="result" id="total"></div>
+<small id="warning"></small>
+</div>
+<div class="card">
+<h2>06 - Vendita</h2>
+<label>Margine desiderato %</label><input id="margin" type="number" value="50">
+<div id="prices"></div>
+<label>Prezzo personalizzato per pezzo EUR</label><input id="custom" type="number" step="0.01" placeholder="Automatico">
+<label>Guadagno per pezzo</label><div class="result" id="profitUnit"></div>
+<label>Incasso totale</label><div class="result" id="revenue"></div>
+<label>Guadagno totale prima delle imposte</label><div class="result" id="profit"></div>
+<button onclick="saveProject()">Salva progetto</button>
+<button class="secondary" onclick="window.print()">Stampa riepilogo</button>
+</div>
+</section>
+<section id="settings" class="hidden">
+<div class="card">
+<h2>Configurazione stampante</h2>
+<label>Marca e modello</label><input id="printer" placeholder="Da definire">
+<label>Prezzo acquisto EUR</label><input id="purchase" type="number" value="0">
+<label>Vita utile stimata (ore)</label><input id="life" type="number" value="4000">
+<label>Consumo medio (W)</label><input id="watts" type="number" value="120">
+<label>Energia EUR/kWh</label><input id="energy" type="number" step="0.01" value="0.30">
+<label>Manutenzione EUR/ora</label><input id="maintenance" type="number" step="0.01" value="0.05">
+<label>Manodopera EUR/ora</label><input id="labor" type="number" value="15">
+<label>Prezzo standard filamento EUR/kg</label><input id="defaultPrice" type="number" value="25">
+<button onclick="saveSettings()">Salva impostazioni</button>
+<p>Valori provvisori e modificabili.</p>
+</div>
+</section>
+<section id="archive" class="hidden"><div class="card"><h2>Archivio progetti</h2><div id="history"></div></div></section>
+<footer>3D PRINT MANAGER - Personal Edition</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const n=v=>Math.max(0,Number(v)||0);
+const val=id=>n($(id).value);
+const euro=v=>v.toLocaleString('it-IT',{style:'currency',currency:'EUR'});
+const keys=['printer','purchase','life','watts','energy','maintenance','labor','defaultPrice'];
+let current={},projects=[];
+try{
+projects=JSON.parse(localStorage.getItem('3dProjects')||'[]');
+const saved=JSON.parse(localStorage.getItem('3dSettings')||'{}');
+keys.forEach(k=>{if(saved[k]!==undefined)$(k).value=saved[k]});
+}catch(e){}
+function show(id){
+['calc','settings','archive'].forEach(s=>$(s).classList.toggle('hidden',s!==id));
+if(id==='archive')renderHistory();
+window.scrollTo(0,0);
+}
+function addMaterial(){
+const div=document.createElement('div');
+div.className='filament';
+div.innerHTML='<label>Materiale e colore</label><input placeholder="PLA - Colore"><div class="grid"><div><label>Prezzo EUR/kg</label><input class="price" type="number" step="0.01"></div><div><label>Grammi per piatto</label><input class="grams" type="number" step="0.01" value="0"></div></div><button class="secondary">Rimuovi colore</button>';
+div.querySelector('.price').value=$('defaultPrice').value;
+div.querySelector('button').onclick=()=>{div.remove();calculate()};
+$('materials').appendChild(div);calculate();
+}
+function line(name,value){return '<div class="line"><span>'+name+'</span><strong>'+value+'</strong></div>'}
+function calculate(){
+const q=Math.max(1,Math.floor(val('qty')));
+const runs=Math.ceil(q/Math.max(1,Math.floor(val('batch'))));
+const time=val('hours')+val('minutes')/60;
+let material=0;
+document.querySelectorAll('.filament').forEach(f=>{material+=n(f.querySelector('.price').value)*n(f.querySelector('.grams').value)/1000});
+material*=runs;
+const electricity=time*runs*val('watts')/1000*val('energy');
+const wear=time*runs*(val('purchase')/Math.max(1,val('life'))+val('maintenance'));
+const base=material+electricity+wear;
+const reserve=base/(1-Math.min(90,val('risk'))/100)-base;
+const labor=(val('design')+val('work')*q)/60*val('labor');
+const extra=(val('pack')+val('extra'))*q;
+const total=base+reserve+labor+extra;
+const unit=total/q;
+const suggested=Math.ceil(unit/(1-Math.min(95,val('margin'))/100)*10)/10;
+const sale=$('custom').value===''?suggested:val('custom');
+const profit=sale*q-total;
+$('details').innerHTML=line('Piatti necessari',runs)+line('Ore totali',Number((time*runs).toFixed(2)))+line('Filamenti',euro(material))+line('Energia',euro(electricity))+line('Usura e manutenzione',euro(wear))+line('Riserva ristampe',euro(reserve))+line('Manodopera',euro(labor))+line('Extra',euro(extra));
+$('unit').textContent=euro(unit);
+$('total').textContent=euro(total);
+$('warning').textContent=val('purchase')===0?'Attenzione: ammortamento non incluso.':'';
+$('prices').innerHTML=line('Pareggio',euro(Math.ceil(unit*100)/100))+line('Minimo (margine 20%)',euro(Math.ceil(unit/0.8*10)/10))+line('Consigliato',euro(suggested))+line('Premium (margine 70%)',euro(Math.ceil(unit/0.3*10)/10));
+$('profitUnit').textContent=euro(sale-unit);
+$('revenue').textContent=euro(sale*q);
+$('profit').textContent=euro(profit);
+$('profit').style.color=profit<0?'#ff7777':'#83d9a1';
+$('profitUnit').style.color=profit<0?'#ff7777':'#83d9a1';
+current={name:$('project').value||'Nuovo progetto',q,total,unit,sale,profit,date:new Date().toLocaleDateString('it-IT')};
+}
+function saveSettings(){
+const data={};keys.forEach(k=>data[k]=$(k).value);
+try{localStorage.setItem('3dSettings',JSON.stringify(data));alert('Impostazioni salvate')}catch(e){alert('Salvataggio non disponibile')}
+calculate();
+}
+function saveProject(){
+calculate();if(current.total<=0){alert('Inserisci i dati della stampa');return}
+projects.unshift({...current});
+try{localStorage.setItem('3dProjects',JSON.stringify(projects));show('archive')}catch(e){projects.shift();alert('Salvataggio non disponibile')}
+}
+function renderHistory(){
+const root=$('history');root.replaceChildren();
+if(!projects.length){root.textContent='Nessun progetto salvato';return}
+projects.forEach((p,i)=>{
+const card=document.createElement('div');card.className='card';
+const title=document.createElement('h2');title.textContent=p.name;card.appendChild(title);
+const info=document.createElement('p');info.textContent=p.date+' - '+p.q+' pezzi';card.appendChild(info);
+const details=document.createElement('div');
+details.innerHTML=line('Costo',euro(p.total))+line('Prezzo unitario',euro(p.sale))+line('Incasso',euro(p.sale*p.q))+line('Guadagno',euro(p.profit));card.appendChild(details);
+const button=document.createElement('button');button.className='secondary';button.textContent='Elimina progetto';
+button.onclick=()=>{if(confirm('Eliminare il progetto?')){projects.splice(i,1);localStorage.setItem('3dProjects',JSON.stringify(projects));renderHistory()}};
+card.appendChild(button);root.appendChild(card);
+});
+}
+document.addEventListener('input',calculate);
+addMaterial();calculate();
+</script>
+</body>
+</html>
